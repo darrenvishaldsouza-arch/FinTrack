@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"encoding/json"
 	"fmt"
 	"os"
 	"strconv"
@@ -9,15 +10,15 @@ import (
 )
 
 type Transaction struct {
-	ID           int
-	Type         string
-	AmountPaise  int64
-	BalanceAfter int64
+	ID           int    `json:"id"`
+	Type         string `json:"type"`
+	AmountPaise  int64  `json:"amount_paise"`
+	BalanceAfter int64  `json:"balance_after"`
 }
 
 type Account struct {
-	Balance      int64
-	Transactions []Transaction
+	Balance      int64         `json:"balance"`
+	Transactions []Transaction `json:"transactions"`
 }
 
 func readInput(reader *bufio.Reader) string {
@@ -48,7 +49,8 @@ func parseAmount(input string) (int64, error) {
 			return 0, fmt.Errorf("invalid amount")
 		}
 	}
-	if rupees > (int64(^uint64(0)>>1)-paise)/100 {
+	maxInt64 := int64(^uint64(0) >> 1)
+	if rupees > (maxInt64-paise)/100 {
 		return 0, fmt.Errorf("amount is too large")
 	}
 	total := rupees*100 + paise
@@ -60,6 +62,40 @@ func parseAmount(input string) (int64, error) {
 
 func formatMoney(amount int64) string {
 	return fmt.Sprintf("₹%d.%02d", amount/100, amount%100)
+}
+
+func saveAccount(account Account) error {
+	data, err := json.MarshalIndent(account, "", "  ")
+	if err != nil {
+		return err
+	}
+	err = os.WriteFile("transactions.json", data, 0600)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+func loadAccount() (Account, error) {
+	var account Account
+	data, err := os.ReadFile("transactions.json")
+	if err != nil {
+		if os.IsNotExist(err) {
+			return Account{
+				Balance:      0,
+				Transactions: []Transaction{},
+			}, nil
+		}
+		return account, nil
+	}
+	err = json.Unmarshal(data, &account)
+	if err != nil {
+		return account, fmt.Errorf("could not read transaction data: %w", err)
+	}
+	if account.Transactions == nil {
+		account.Transactions = []Transaction{}
+	}
+	return account, nil
 }
 
 func (account *Account) Deposit(amount int64) {
@@ -111,13 +147,17 @@ func (account *Account) ShowHistory() {
 
 func main() {
 	reader := bufio.NewReader(os.Stdin)
-	account := Account{
-		Balance:      0,
-		Transactions: []Transaction{},
+	account, err := loadAccount()
+	if err != nil {
+		fmt.Println("Error loading account:", err)
+		fmt.Println("Application stopped to protect existing data.")
+		return
 	}
 	fmt.Println("================================")
 	fmt.Println("       WELCOME TO FINTRACK")
 	fmt.Println("================================")
+	fmt.Println("Account data loaded successfully!")
+	fmt.Println("Current Balance:", formatMoney(account.Balance))
 	for {
 		fmt.Println("\n1. Check Balance")
 		fmt.Println("2. Deposit Money")
@@ -136,8 +176,18 @@ func main() {
 				fmt.Println("Error:", err)
 				continue
 			}
+			oldBalance := account.Balance
+			oldCount := len(account.Transactions)
 			account.Deposit(amount)
+			err = saveAccount(account)
+			if err != nil {
+				account.Balance = oldBalance
+				account.Transactions = account.Transactions[:oldCount]
+				fmt.Println("Could not save transaction:", err)
+				continue
+			}
 			fmt.Println("Deposit successful!")
+			fmt.Println("New Balance:", formatMoney(account.Balance))
 		case "3":
 			fmt.Print("Enter withdrawal amount in INR: ")
 			amount, err := parseAmount(readInput(reader))
@@ -145,12 +195,22 @@ func main() {
 				fmt.Println("Error:", err)
 				continue
 			}
+			oldBalance := account.Balance
+			oldCount := len(account.Transactions)
 			err = account.Withdraw(amount)
 			if err != nil {
 				fmt.Println("Error:", err)
 				continue
 			}
+			err = saveAccount(account)
+			if err != nil {
+				account.Balance = oldBalance
+				account.Transactions = account.Transactions[:oldCount]
+				fmt.Println("Could not save transaction:", err)
+				continue
+			}
 			fmt.Println("Withdrawal successful!")
+			fmt.Println("New Balance:", formatMoney(account.Balance))
 		case "4":
 			account.ShowHistory()
 		case "5":

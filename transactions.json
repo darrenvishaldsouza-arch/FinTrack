@@ -1,0 +1,35 @@
+{
+  "balance": 310000,
+  "transactions": [
+    {
+      "id": 1,
+      "type": "Deposit",
+      "amount_paise": 100000,
+      "balance_after": 100000
+    },
+    {
+      "id": 2,
+      "type": "Deposit",
+      "amount_paise": 50000,
+      "balance_after": 150000
+    },
+    {
+      "id": 3,
+      "type": "Withdrawal",
+      "amount_paise": 20000,
+      "balance_after": 130000
+    },
+    {
+      "id": 4,
+      "type": "Deposit",
+      "amount_paise": 200000,
+      "balance_after": 330000
+    },
+    {
+      "id": 5,
+      "type": "Withdrawal",
+      "amount_paise": 20000,
+      "balance_after": 310000
+    }
+  ]
+}
