@@ -69,8 +69,26 @@ func saveAccount(account Account) error {
 	if err != nil {
 		return err
 	}
-	err = os.WriteFile("transactions.json", data, 0600)
+	tempFile, err := os.CreateTemp(".", ".transactions-*.tmp")
 	if err != nil {
+		return err
+	}
+	tempName := tempFile.Name()
+	defer os.Remove(tempName)
+	defer tempFile.Close()
+	if err := tempFile.Chmod(0600); err != nil {
+		return err
+	}
+	if _, err := tempFile.Write(data); err != nil {
+		return err
+	}
+	if err := tempFile.Sync(); err != nil {
+		return err
+	}
+	if err := tempFile.Close(); err != nil {
+		return err
+	}
+	if err := os.Rename(tempName, "transactions.json"); err != nil {
 		return err
 	}
 	return nil

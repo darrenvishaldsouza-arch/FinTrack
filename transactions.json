@@ -1,5 +1,5 @@
 {
-  "balance": 310000,
+  "balance": 460000,
   "transactions": [
     {
       "id": 1,
@@ -30,6 +30,18 @@
       "type": "Withdrawal",
       "amount_paise": 20000,
       "balance_after": 310000
+    },
+    {
+      "id": 6,
+      "type": "Deposit",
+      "amount_paise": 100000,
+      "balance_after": 410000
+    },
+    {
+      "id": 7,
+      "type": "Deposit",
+      "amount_paise": 50000,
+      "balance_after": 460000
     }
   ]
 }
